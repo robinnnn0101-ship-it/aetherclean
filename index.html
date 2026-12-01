@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VexInclinator — Elysium</title>
+  <style>
+    :root { --bg: #0a0a0c; --card: #141418; --accent: #00d4ff; --text: #e8e8ec; --muted: #888; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 32px 16px; }
+    h1 { font-size: 1.8rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+    .card { background: var(--card); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    button { background: var(--accent); color: #000; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary { background: #222; color: var(--text); margin-left: 8px; }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 16px 0; }
+    .stat { background: #1a1a1f; padding: 12px; border-radius: 8px; }
+    .stat b { display: block; font-size: 1.3rem; }
+    .stat span { color: var(--muted); font-size: 0.8rem; }
+    #status { color: var(--muted); font-size: 0.85rem; margin-top: 12px; }
+    .token-list { max-height: 280px; overflow-y: auto; }
+    .token { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #222; font-size: 0.85rem; }
+    input[type="checkbox"] { accent-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>VexInclinator</h1>
+    <div class="sub">Elysium · 0% fee · Non-custodial</div>
+
+    <div class="card">
+      <div class="row">
+        <button id="connect">Connect Wallet</button>
+        <button id="scan" class="secondary" disabled>Scan</button>
+        <button id="clean" class="secondary" disabled>Clean Selected (0%)</button>
+      </div>
+      <div id="status">Connect wallet to start.</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b id="dustCount">—</b><span>Dust Tokens</span></div>
+      <div class="stat"><b id="approvalCount">—</b><span>Approvals</span></div>
+      <div class="stat"><b id="hype">—</b><span>HYPE Balance</span></div>
+    </div>
+
+    <div class="card token-list" id="list">
+      <div style="color:var(--muted);font-size:0.85rem;">No scan yet.</div>
+    </div>
+
+    <div class="card" style="font-size:0.8rem;color:var(--muted);">
+      <b>How it works</b><br>
+      Elysium has no Solana-style rent accounts. This tool finds dust ERC-20s and open approvals, then lets you batch burn/transfer or revoke them. Keys never leave your browser. Zero fee.
+    </div>
+  </div>
+
+  <script type="module">
+    const CHAIN_ID = '0x1863d'; // 99901
+    const RPC = 'https://rpc.elysium.kinetiq.xyz';
+    let provider, signer, address;
+
+    const $ = id => document.getElementById(id);
+    const status = msg => $('status').textContent = msg;
+
+    async function switchChain() {
+      try {
+        await window.ethereum.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: CHAIN_ID }],
+        });
+      } catch (e) {
+        if (e.code === 4902) {
+          await window.ethereum.request({
+            method: 'wallet_addEthereumChain',
+            params: [{
+              chainId: CHAIN_ID,
+              chainName: 'Elysium',
+              nativeCurrency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 },
+              rpcUrls: [RPC],
+              blockExplorerUrls: ['https://elysium.kinetiq.xyz/explorer'],
+            }],
+          });
+        } else throw e;
+      }
+    }
+
+    $('connect').onclick = async () => {
+      if (!window.ethereum) return status('No wallet found');
+      try {
+        await switchChain();
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        address = accounts[0];
+        status('Connected: ' + address.slice(0,6) + '...' + address.slice(-4));
+        $('scan').disabled = false;
+        // simple balance
+        const bal = await window.ethereum.request({
+          method: 'eth_getBalance',
+          params: [address, 'latest'],
+        });
+        $('hype').textContent = (parseInt(bal, 16) / 1e18).toFixed(4);
+      } catch (e) {
+        status('Connect failed: ' + e.message);
+      }
+    };
+
+    $('scan').onclick = async () => {
+      status('Scanning... (skeleton — full token discovery next)');
+      // Placeholder: real implementation needs token list or event logs / indexer
+      $('dustCount').textContent = '0';
+      $('approvalCount').textContent = '0';
+      $('list').innerHTML = '<div style="color:var(--muted);font-size:0.85rem;">Scan skeleton ready. Wire token discovery + approval events next.</div>';
+      $('clean').disabled = false;
+    };
+
+    $('clean').onclick = () => {
+      status('Clean action placeholder — batch burn/revoke to be implemented');
+    };
+  </script>
+</body>
+</html>
