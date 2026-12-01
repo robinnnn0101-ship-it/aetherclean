@@ -5,42 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>VexInclinator — Elysium</title>
   <style>
-    :root { --bg: #0a0a0c; --card: #141418; --accent: #00d4ff; --text: #e8e8ec; --muted: #888; --danger: #ff4d6a; }
+    :root { --bg: #0a0a0c; --card: #141418; --accent: #00d4ff; --text: #e8e8ec; --muted: #888; --danger: #ff4d6a; --ok: #00c853; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
-    .wrap { max-width: 760px; margin: 0 auto; padding: 32px 16px; }
-    h1 { font-size: 1.8rem; margin: 0 0 4px; }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
-    .card { background: var(--card); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
-    button { background: var(--accent); color: #000; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    button.secondary { background: #222; color: var(--text); margin-left: 8px; }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 28px 16px; }
+    h1 { font-size: 1.9rem; margin: 0 0 2px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 22px; }
+    .card { background: var(--card); border-radius: 14px; padding: 18px; margin-bottom: 14px; border: 1px solid #1f1f24; }
+    button { background: var(--accent); color: #000; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary { background: #1f1f24; color: var(--text); border: 1px solid #2a2a32; }
     button.danger { background: var(--danger); color: #fff; }
-    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 16px 0; }
-    .stat { background: #1a1a1f; padding: 12px; border-radius: 8px; }
-    .stat b { display: block; font-size: 1.3rem; }
-    .stat span { color: var(--muted); font-size: 0.8rem; }
-    #status { color: var(--muted); font-size: 0.85rem; margin-top: 12px; }
-    .token-list { max-height: 320px; overflow-y: auto; }
-    .token { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #222; font-size: 0.85rem; gap: 8px; }
-    input[type="checkbox"] { accent-color: var(--accent); }
-    input[type="text"] { background: #1a1a1f; border: 1px solid #333; color: var(--text); padding: 8px 12px; border-radius: 8px; width: 100%; max-width: 420px; }
-    label { font-size: 0.85rem; color: var(--muted); }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+    .stat { background: #121216; padding: 14px; border-radius: 12px; border: 1px solid #1f1f24; }
+    .stat b { display: block; font-size: 1.35rem; margin-bottom: 2px; }
+    .stat span { color: var(--muted); font-size: 0.75rem; }
+    #status { color: var(--muted); font-size: 0.82rem; margin-top: 10px; min-height: 1.2em; }
+    .token-list { max-height: 340px; overflow-y: auto; }
+    .token { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1f1f24; font-size: 0.85rem; gap: 10px; }
+    .token:last-child { border-bottom: none; }
+    input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+    input[type="text"] { background: #121216; border: 1px solid #2a2a32; color: var(--text); padding: 9px 12px; border-radius: 10px; width: 100%; max-width: 460px; font-size: 0.85rem; }
+    label { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 6px; }
+    .badge { background: #1f1f24; color: var(--muted); padding: 2px 8px; border-radius: 99px; font-size: 0.7rem; }
+    .progress { height: 4px; background: #1f1f24; border-radius: 2px; margin-top: 8px; overflow: hidden; }
+    .progress > div { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
+    footer { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 24px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <h1>VexInclinator</h1>
-    <div class="sub">Elysium · 0% fee · Non-custodial</div>
+    <div class="sub">Elysium · 0% fee · Non-custodial · Vexlore</div>
 
     <div class="card">
       <div class="row">
         <button id="connect">Connect Wallet</button>
-        <button id="scan" class="secondary" disabled>Scan Dust</button>
+        <button id="disconnect" class="secondary" style="display:none;">Disconnect</button>
+        <button id="scan" class="secondary" disabled>Scan</button>
         <button id="clean" class="secondary" disabled>Clean Selected (0%)</button>
       </div>
       <div id="status">Connect wallet to start.</div>
+      <div class="progress" id="progress" style="display:none;"><div id="progressBar"></div></div>
     </div>
 
     <div class="stats">
@@ -50,57 +57,61 @@
     </div>
 
     <div class="card">
-      <label>Add token address to check (paste CA)</label>
-      <div class="row" style="margin-top:8px;">
-        <input type="text" id="tokenInput" placeholder="0x... token contract">
-        <button id="addToken" class="secondary" disabled>Check</button>
+      <label>Add token contract address</label>
+      <div class="row">
+        <input type="text" id="tokenInput" placeholder="0x... ERC-20 contract">
+        <button id="addToken" class="secondary" disabled>Check Balance</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>Revoke approval (spender address)</label>
+      <div class="row">
+        <input type="text" id="spenderInput" placeholder="0x... spender to revoke">
+        <button id="revoke" class="secondary" disabled>Revoke</button>
       </div>
     </div>
 
     <div class="card token-list" id="list">
-      <div style="color:var(--muted);font-size:0.85rem;">No scan yet. Connect wallet then scan or add tokens.</div>
+      <div style="color:var(--muted);font-size:0.85rem;padding:8px 0;">No tokens yet. Connect wallet and add contract addresses.</div>
     </div>
 
-    <div class="card" style="font-size:0.8rem;color:var(--muted);">
+    <div class="card" style="font-size:0.78rem;color:var(--muted);line-height:1.45;">
       <b>How it works</b><br>
-      Elysium (chain 99901) has no Solana rent accounts. This tool finds low-balance ERC-20s and open approvals, then lets you batch transfer-to-burn or revoke them. Keys never leave the browser. Zero fee. Works with MetaMask, Rabby, OKX, Phantom EVM, etc.
+      Elysium (chain 99901) has no Solana-style rent accounts. This tool lets you check any ERC-20 balance, batch-transfer dust to the burn address, and revoke approvals. Keys never leave the browser. Zero fee. Works with MetaMask, Rabby, OKX Wallet, Phantom (EVM), and any injected provider.
     </div>
+
+    <footer>Vexlore Ecosystem · Open source · <a href="https://github.com/robinnnn0101-ship-it/vex-inclinator-elysium" style="color:var(--accent);">GitHub</a></footer>
   </div>
 
   <script type="module">
-    const CHAIN_ID = '0x1863d'; // 99901
-    const CHAIN_ID_DEC = 99901;
+    const CHAIN_ID = '0x1863d';
     const RPC = 'https://rpc.elysium.kinetiq.xyz';
     const BURN = '0x000000000000000000000000000000000000dead';
-    const ERC20_ABI = [
-      'function balanceOf(address) view returns (uint256)',
-      'function decimals() view returns (uint8)',
-      'function symbol() view returns (string)',
-      'function transfer(address,uint256) returns (bool)',
-      'function approve(address,uint256) returns (bool)',
-      'function allowance(address,address) view returns (uint256)'
-    ];
 
-    let provider, signer, address;
-    let tokens = []; // {address, symbol, balance, decimals, selected}
+    let address = null;
+    let tokens = [];
 
     const $ = id => document.getElementById(id);
-    const status = msg => $('status').textContent = msg;
+    const status = (msg, ok) => {
+      const el = $('status');
+      el.textContent = msg;
+      el.style.color = ok === true ? 'var(--ok)' : ok === false ? 'var(--danger)' : 'var(--muted)';
+    };
+    const short = a => a ? a.slice(0,6) + '...' + a.slice(-4) : '';
 
-    function short(addr) { return addr ? addr.slice(0,6)+'...'+addr.slice(-4) : ''; }
-
-    async function getProvider() {
-      if (!window.ethereum) throw new Error('No wallet found (install MetaMask/Rabby)');
+    async function eth() {
+      if (!window.ethereum) throw new Error('No wallet found. Install MetaMask or Rabby.');
       return window.ethereum;
     }
 
     async function switchChain() {
-      const eth = await getProvider();
+      const e = await eth();
       try {
-        await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN_ID }] });
-      } catch (e) {
-        if (e.code === 4902) {
-          await eth.request({
+        await e.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN_ID }] });
+      } catch (err) {
+        if (err.code === 4902) {
+          await e.request({
             method: 'wallet_addEthereumChain',
             params: [{
               chainId: CHAIN_ID,
@@ -110,38 +121,73 @@
               blockExplorerUrls: ['https://elysium.kinetiq.xyz/explorer'],
             }],
           });
-        } else throw e;
+        } else throw err;
       }
-    }
-
-    async function connect() {
-      const eth = await getProvider();
-      await switchChain();
-      const accounts = await eth.request({ method: 'eth_requestAccounts' });
-      address = accounts[0];
-      status('Connected: ' + short(address));
-      $('scan').disabled = false;
-      $('addToken').disabled = false;
-      await refreshBalance();
     }
 
     async function refreshBalance() {
       if (!address) return;
-      const eth = await getProvider();
-      const bal = await eth.request({ method: 'eth_getBalance', params: [address, 'latest'] });
-      $('hype').textContent = (parseInt(bal, 16) / 1e18).toFixed(4);
+      const e = await eth();
+      const bal = await e.request({ method: 'eth_getBalance', params: [address, 'latest'] });
+      $('hype').textContent = (Number(BigInt(bal)) / 1e18).toFixed(4);
+    }
+
+    async function connect() {
+      const e = await eth();
+      await switchChain();
+      const accs = await e.request({ method: 'eth_requestAccounts' });
+      address = accs[0];
+      status('Connected: ' + short(address), true);
+      $('connect').style.display = 'none';
+      $('disconnect').style.display = 'inline-block';
+      $('scan').disabled = false;
+      $('addToken').disabled = false;
+      $('revoke').disabled = false;
+      await refreshBalance();
+    }
+
+    function disconnect() {
+      address = null;
+      tokens = [];
+      status('Disconnected');
+      $('connect').style.display = 'inline-block';
+      $('disconnect').style.display = 'none';
+      $('scan').disabled = true;
+      $('addToken').disabled = true;
+      $('revoke').disabled = true;
+      $('clean').disabled = true;
+      $('hype').textContent = '—';
+      renderList();
     }
 
     async function call(to, data) {
-      const eth = await getProvider();
-      return eth.request({ method: 'eth_call', params: [{ to, data }, 'latest'] });
+      const e = await eth();
+      return e.request({ method: 'eth_call', params: [{ to, data }, 'latest'] });
     }
 
     function encodeBalanceOf(addr) {
-      return '0x70a08231' + addr.slice(2).padStart(64, '0');
+      return '0x70a08231' + addr.slice(2).toLowerCase().padStart(64, '0');
     }
     function encodeSymbol() { return '0x95d89b41'; }
     function encodeDecimals() { return '0x313ce567'; }
+    function encodeAllowance(owner, spender) {
+      return '0xdd62ed3e' + owner.slice(2).toLowerCase().padStart(64,'0') + spender.slice(2).toLowerCase().padStart(64,'0');
+    }
+
+    function decodeString(hex) {
+      if (!hex || hex === '0x') return '';
+      try {
+        const len = parseInt(hex.slice(66, 130), 16);
+        if (!len || len > 32) return '';
+        let str = '';
+        for (let i = 0; i < len; i++) {
+          const byte = parseInt(hex.slice(130 + i*2, 132 + i*2), 16);
+          if (byte === 0) break;
+          str += String.fromCharCode(byte);
+        }
+        return str.trim() || '';
+      } catch { return ''; }
+    }
 
     async function checkToken(tokenAddr) {
       tokenAddr = tokenAddr.trim().toLowerCase();
@@ -150,18 +196,14 @@
       const bal = BigInt(balHex || '0x0');
       if (bal === 0n) return null;
 
-      let symbol = '???', decimals = 18;
+      let symbol = 'TOKEN', decimals = 18;
       try {
-        const sHex = await call(tokenAddr, encodeSymbol());
-        // simple string decode (first 32 bytes length + data)
-        if (sHex && sHex.length > 130) {
-          const len = parseInt(sHex.slice(66, 130), 16);
-          symbol = Buffer.from(sHex.slice(130, 130 + len*2), 'hex').toString().replace(/\0/g,'') || '???';
-        }
+        const s = decodeString(await call(tokenAddr, encodeSymbol()));
+        if (s) symbol = s;
       } catch {}
       try {
-        const dHex = await call(tokenAddr, encodeDecimals());
-        decimals = parseInt(dHex, 16) || 18;
+        const d = await call(tokenAddr, encodeDecimals());
+        decimals = parseInt(d, 16) || 18;
       } catch {}
 
       const human = Number(bal) / (10 ** decimals);
@@ -169,79 +211,108 @@
     }
 
     function renderList() {
-      const dust = tokens.filter(t => t.human < 1 && t.human > 0);
+      const dust = tokens.filter(t => t.human > 0 && t.human < 1);
       $('dustCount').textContent = dust.length;
-      $('approvalCount').textContent = '0'; // approvals need event scan or known spenders
       if (!tokens.length) {
-        $('list').innerHTML = '<div style="color:var(--muted);font-size:0.85rem;">No tokens found. Add a contract address above.</div>';
+        $('list').innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:8px 0;">No tokens yet. Add a contract address above.</div>';
         $('clean').disabled = true;
         return;
       }
       $('list').innerHTML = tokens.map((t, i) => `
         <div class="token">
-          <div>
+          <div style="display:flex;align-items:center;gap:8px;">
             <input type="checkbox" data-i="${i}" ${t.selected ? 'checked' : ''}>
-            <b>${t.symbol}</b> <span style="color:var(--muted)">${t.human.toFixed(6)}</span>
+            <div>
+              <b>${t.symbol}</b> <span class="badge">${t.human.toFixed(6)}</span>
+            </div>
           </div>
-          <span style="color:var(--muted);font-size:0.75rem;">${short(t.address)}</span>
+          <span style="color:var(--muted);font-size:0.72rem;">${short(t.address)}</span>
         </div>
       `).join('');
-      $('list').querySelectorAll('input').forEach(cb => {
+      $('list').querySelectorAll('input[type=checkbox]').forEach(cb => {
         cb.onchange = () => { tokens[+cb.dataset.i].selected = cb.checked; };
       });
       $('clean').disabled = !tokens.some(t => t.selected);
     }
 
-    $('connect').onclick = async () => {
-      try { await connect(); } catch (e) { status('Connect failed: ' + (e.message || e)); }
-    };
+    $('connect').onclick = () => connect().catch(e => status('Connect failed: ' + (e.message || e), false));
+    $('disconnect').onclick = disconnect;
 
     $('addToken').onclick = async () => {
       const ca = $('tokenInput').value;
       if (!ca || !address) return;
-      status('Checking token...');
+      status('Checking...');
       try {
         const t = await checkToken(ca);
-        if (!t) { status('Zero balance'); return; }
+        if (!t) { status('Zero balance', false); return; }
         if (!tokens.find(x => x.address === t.address)) tokens.push(t);
         $('tokenInput').value = '';
         renderList();
-        status('Added ' + t.symbol);
-      } catch (e) { status('Error: ' + e.message); }
+        status('Added ' + t.symbol, true);
+      } catch (e) { status('Error: ' + e.message, false); }
     };
 
-    $('scan').onclick = async () => {
-      status('Scan: paste token CAs above (full auto-discovery needs indexer). Ready for manual + batch clean.');
+    $('scan').onclick = () => {
+      status('Paste token contract addresses above to check balances. Auto-discovery requires an indexer.', false);
       renderList();
     };
 
     $('clean').onclick = async () => {
       const selected = tokens.filter(t => t.selected);
       if (!selected.length) return;
-      status('Sending clean txs...');
-      const eth = await getProvider();
+      const e = await eth();
+      status('Submitting clean transactions...');
+      $('progress').style.display = 'block';
+      let done = 0;
       for (const t of selected) {
         try {
-          // transfer full balance to burn
           const amount = t.balance.toString(16).padStart(64, '0');
-          const data = '0xa9059cbb' + BURN.slice(2).padStart(64,'0') + amount;
-          await eth.request({
-            method: 'eth_sendTransaction',
-            params: [{ from: address, to: t.address, data }]
-          });
+          const data = '0xa9059cbb' + BURN.slice(2).padStart(64, '0') + amount;
+          await e.request({ method: 'eth_sendTransaction', params: [{ from: address, to: t.address, data }] });
+          done++;
+          $('progressBar').style.width = (done / selected.length * 100) + '%';
           status('Sent burn for ' + t.symbol);
-        } catch (e) {
-          status('Tx failed for ' + t.symbol + ': ' + (e.message || e));
+        } catch (err) {
+          status('Failed ' + t.symbol + ': ' + (err.message || err), false);
         }
       }
-      status('Clean txs submitted. Refresh after confirmation.');
+      status(done + ' clean tx(s) submitted. Refresh after confirmation.', true);
+      setTimeout(() => { $('progress').style.display = 'none'; $('progressBar').style.width = '0%'; }, 3000);
     };
 
-    // auto-reconnect if already authorized
+    $('revoke').onclick = async () => {
+      const spender = $('spenderInput').value.trim();
+      const token = $('tokenInput').value.trim();
+      if (!spender || !token || !address) return status('Enter both token and spender', false);
+      if (!/^0x[a-f0-9]{40}$/i.test(spender) || !/^0x[a-f0-9]{40}$/i.test(token)) return status('Invalid address', false);
+      try {
+        const e = await eth();
+        const data = '0x095ea7b3' + spender.slice(2).toLowerCase().padStart(64, '0') + '0'.repeat(64);
+        await e.request({ method: 'eth_sendTransaction', params: [{ from: address, to: token, data }] });
+        status('Revoke tx sent for ' + short(spender), true);
+        $('spenderInput').value = '';
+      } catch (err) {
+        status('Revoke failed: ' + (err.message || err), false);
+      }
+    };
+
     if (window.ethereum) {
       window.ethereum.request({ method: 'eth_accounts' }).then(accs => {
-        if (accs[0]) { address = accs[0]; status('Ready: ' + short(address)); $('scan').disabled = false; $('addToken').disabled = false; refreshBalance(); }
-      }).catch(()=>{});
+        if (accs[0]) {
+          address = accs[0];
+          status('Ready: ' + short(address));
+          $('connect').style.display = 'none';
+          $('disconnect').style.display = 'inline-block';
+          $('scan').disabled = false;
+          $('addToken').disabled = false;
+          $('revoke').disabled = false;
+          refreshBalance();
+        }
+      }).catch(() => {});
+      window.ethereum.on?.('accountsChanged', accs => {
+        if (accs[0]) { address = accs[0]; status('Switched: ' + short(address)); refreshBalance(); }
+        else disconnect();
+      });
     }
   </script>
 </body>
