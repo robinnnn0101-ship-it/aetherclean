@@ -18,7 +18,7 @@ Non-custodial. Keys never leave the browser.
 - **Explorer**: https://elysium.kinetiq.xyz/explorer
 
 ## Live
-GitHub Pages ready. Host `index.html` on Vercel / Netlify / GitHub Pages.
+https://robinnnn0101-ship-it.github.io/vex-inclinator-elysium/
 
 ## Why
 No Solana-style rent accounts on EVM. This is the Elysium equivalent: clean dust + revoke approvals. 0% fee.
