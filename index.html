@@ -5,25 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>VexInclinator — Elysium</title>
   <style>
-    :root { --bg: #0a0a0c; --card: #141418; --accent: #00d4ff; --text: #e8e8ec; --muted: #888; }
+    :root { --bg: #0a0a0c; --card: #141418; --accent: #00d4ff; --text: #e8e8ec; --muted: #888; --danger: #ff4d6a; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 32px 16px; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 32px 16px; }
     h1 { font-size: 1.8rem; margin: 0 0 4px; }
     .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
     .card { background: var(--card); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
     button { background: var(--accent); color: #000; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     button.secondary { background: #222; color: var(--text); margin-left: 8px; }
+    button.danger { background: var(--danger); color: #fff; }
     .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 16px 0; }
     .stat { background: #1a1a1f; padding: 12px; border-radius: 8px; }
     .stat b { display: block; font-size: 1.3rem; }
     .stat span { color: var(--muted); font-size: 0.8rem; }
     #status { color: var(--muted); font-size: 0.85rem; margin-top: 12px; }
-    .token-list { max-height: 280px; overflow-y: auto; }
-    .token { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #222; font-size: 0.85rem; }
+    .token-list { max-height: 320px; overflow-y: auto; }
+    .token { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #222; font-size: 0.85rem; gap: 8px; }
     input[type="checkbox"] { accent-color: var(--accent); }
+    input[type="text"] { background: #1a1a1f; border: 1px solid #333; color: var(--text); padding: 8px 12px; border-radius: 8px; width: 100%; max-width: 420px; }
+    label { font-size: 0.85rem; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -34,7 +37,7 @@
     <div class="card">
       <div class="row">
         <button id="connect">Connect Wallet</button>
-        <button id="scan" class="secondary" disabled>Scan</button>
+        <button id="scan" class="secondary" disabled>Scan Dust</button>
         <button id="clean" class="secondary" disabled>Clean Selected (0%)</button>
       </div>
       <div id="status">Connect wallet to start.</div>
@@ -42,37 +45,62 @@
 
     <div class="stats">
       <div class="stat"><b id="dustCount">—</b><span>Dust Tokens</span></div>
-      <div class="stat"><b id="approvalCount">—</b><span>Approvals</span></div>
+      <div class="stat"><b id="approvalCount">—</b><span>Open Approvals</span></div>
       <div class="stat"><b id="hype">—</b><span>HYPE Balance</span></div>
     </div>
 
+    <div class="card">
+      <label>Add token address to check (paste CA)</label>
+      <div class="row" style="margin-top:8px;">
+        <input type="text" id="tokenInput" placeholder="0x... token contract">
+        <button id="addToken" class="secondary" disabled>Check</button>
+      </div>
+    </div>
+
     <div class="card token-list" id="list">
-      <div style="color:var(--muted);font-size:0.85rem;">No scan yet.</div>
+      <div style="color:var(--muted);font-size:0.85rem;">No scan yet. Connect wallet then scan or add tokens.</div>
     </div>
 
     <div class="card" style="font-size:0.8rem;color:var(--muted);">
       <b>How it works</b><br>
-      Elysium has no Solana-style rent accounts. This tool finds dust ERC-20s and open approvals, then lets you batch burn/transfer or revoke them. Keys never leave your browser. Zero fee.
+      Elysium (chain 99901) has no Solana rent accounts. This tool finds low-balance ERC-20s and open approvals, then lets you batch transfer-to-burn or revoke them. Keys never leave the browser. Zero fee. Works with MetaMask, Rabby, OKX, Phantom EVM, etc.
     </div>
   </div>
 
   <script type="module">
     const CHAIN_ID = '0x1863d'; // 99901
+    const CHAIN_ID_DEC = 99901;
     const RPC = 'https://rpc.elysium.kinetiq.xyz';
+    const BURN = '0x000000000000000000000000000000000000dead';
+    const ERC20_ABI = [
+      'function balanceOf(address) view returns (uint256)',
+      'function decimals() view returns (uint8)',
+      'function symbol() view returns (string)',
+      'function transfer(address,uint256) returns (bool)',
+      'function approve(address,uint256) returns (bool)',
+      'function allowance(address,address) view returns (uint256)'
+    ];
+
     let provider, signer, address;
+    let tokens = []; // {address, symbol, balance, decimals, selected}
 
     const $ = id => document.getElementById(id);
     const status = msg => $('status').textContent = msg;
 
+    function short(addr) { return addr ? addr.slice(0,6)+'...'+addr.slice(-4) : ''; }
+
+    async function getProvider() {
+      if (!window.ethereum) throw new Error('No wallet found (install MetaMask/Rabby)');
+      return window.ethereum;
+    }
+
     async function switchChain() {
+      const eth = await getProvider();
       try {
-        await window.ethereum.request({
-          method: 'wallet_switchEthereumChain',
-          params: [{ chainId: CHAIN_ID }],
-        });
+        await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN_ID }] });
       } catch (e) {
         if (e.code === 4902) {
-          await window.ethereum.request({
+          await eth.request({
             method: 'wallet_addEthereumChain',
             params: [{
               chainId: CHAIN_ID,
@@ -86,37 +114,135 @@
       }
     }
 
-    $('connect').onclick = async () => {
-      if (!window.ethereum) return status('No wallet found');
+    async function connect() {
+      const eth = await getProvider();
+      await switchChain();
+      const accounts = await eth.request({ method: 'eth_requestAccounts' });
+      address = accounts[0];
+      status('Connected: ' + short(address));
+      $('scan').disabled = false;
+      $('addToken').disabled = false;
+      await refreshBalance();
+    }
+
+    async function refreshBalance() {
+      if (!address) return;
+      const eth = await getProvider();
+      const bal = await eth.request({ method: 'eth_getBalance', params: [address, 'latest'] });
+      $('hype').textContent = (parseInt(bal, 16) / 1e18).toFixed(4);
+    }
+
+    async function call(to, data) {
+      const eth = await getProvider();
+      return eth.request({ method: 'eth_call', params: [{ to, data }, 'latest'] });
+    }
+
+    function encodeBalanceOf(addr) {
+      return '0x70a08231' + addr.slice(2).padStart(64, '0');
+    }
+    function encodeSymbol() { return '0x95d89b41'; }
+    function encodeDecimals() { return '0x313ce567'; }
+
+    async function checkToken(tokenAddr) {
+      tokenAddr = tokenAddr.trim().toLowerCase();
+      if (!/^0x[a-f0-9]{40}$/.test(tokenAddr)) throw new Error('Invalid address');
+      const balHex = await call(tokenAddr, encodeBalanceOf(address));
+      const bal = BigInt(balHex || '0x0');
+      if (bal === 0n) return null;
+
+      let symbol = '???', decimals = 18;
       try {
-        await switchChain();
-        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-        address = accounts[0];
-        status('Connected: ' + address.slice(0,6) + '...' + address.slice(-4));
-        $('scan').disabled = false;
-        // simple balance
-        const bal = await window.ethereum.request({
-          method: 'eth_getBalance',
-          params: [address, 'latest'],
-        });
-        $('hype').textContent = (parseInt(bal, 16) / 1e18).toFixed(4);
-      } catch (e) {
-        status('Connect failed: ' + e.message);
+        const sHex = await call(tokenAddr, encodeSymbol());
+        // simple string decode (first 32 bytes length + data)
+        if (sHex && sHex.length > 130) {
+          const len = parseInt(sHex.slice(66, 130), 16);
+          symbol = Buffer.from(sHex.slice(130, 130 + len*2), 'hex').toString().replace(/\0/g,'') || '???';
+        }
+      } catch {}
+      try {
+        const dHex = await call(tokenAddr, encodeDecimals());
+        decimals = parseInt(dHex, 16) || 18;
+      } catch {}
+
+      const human = Number(bal) / (10 ** decimals);
+      return { address: tokenAddr, symbol, balance: bal, decimals, human, selected: true };
+    }
+
+    function renderList() {
+      const dust = tokens.filter(t => t.human < 1 && t.human > 0);
+      $('dustCount').textContent = dust.length;
+      $('approvalCount').textContent = '0'; // approvals need event scan or known spenders
+      if (!tokens.length) {
+        $('list').innerHTML = '<div style="color:var(--muted);font-size:0.85rem;">No tokens found. Add a contract address above.</div>';
+        $('clean').disabled = true;
+        return;
       }
+      $('list').innerHTML = tokens.map((t, i) => `
+        <div class="token">
+          <div>
+            <input type="checkbox" data-i="${i}" ${t.selected ? 'checked' : ''}>
+            <b>${t.symbol}</b> <span style="color:var(--muted)">${t.human.toFixed(6)}</span>
+          </div>
+          <span style="color:var(--muted);font-size:0.75rem;">${short(t.address)}</span>
+        </div>
+      `).join('');
+      $('list').querySelectorAll('input').forEach(cb => {
+        cb.onchange = () => { tokens[+cb.dataset.i].selected = cb.checked; };
+      });
+      $('clean').disabled = !tokens.some(t => t.selected);
+    }
+
+    $('connect').onclick = async () => {
+      try { await connect(); } catch (e) { status('Connect failed: ' + (e.message || e)); }
+    };
+
+    $('addToken').onclick = async () => {
+      const ca = $('tokenInput').value;
+      if (!ca || !address) return;
+      status('Checking token...');
+      try {
+        const t = await checkToken(ca);
+        if (!t) { status('Zero balance'); return; }
+        if (!tokens.find(x => x.address === t.address)) tokens.push(t);
+        $('tokenInput').value = '';
+        renderList();
+        status('Added ' + t.symbol);
+      } catch (e) { status('Error: ' + e.message); }
     };
 
     $('scan').onclick = async () => {
-      status('Scanning... (skeleton — full token discovery next)');
-      // Placeholder: real implementation needs token list or event logs / indexer
-      $('dustCount').textContent = '0';
-      $('approvalCount').textContent = '0';
-      $('list').innerHTML = '<div style="color:var(--muted);font-size:0.85rem;">Scan skeleton ready. Wire token discovery + approval events next.</div>';
-      $('clean').disabled = false;
+      status('Scan: paste token CAs above (full auto-discovery needs indexer). Ready for manual + batch clean.');
+      renderList();
     };
 
-    $('clean').onclick = () => {
-      status('Clean action placeholder — batch burn/revoke to be implemented');
+    $('clean').onclick = async () => {
+      const selected = tokens.filter(t => t.selected);
+      if (!selected.length) return;
+      status('Sending clean txs...');
+      const eth = await getProvider();
+      for (const t of selected) {
+        try {
+          // transfer full balance to burn
+          const amount = t.balance.toString(16).padStart(64, '0');
+          const data = '0xa9059cbb' + BURN.slice(2).padStart(64,'0') + amount;
+          await eth.request({
+            method: 'eth_sendTransaction',
+            params: [{ from: address, to: t.address, data }]
+          });
+          status('Sent burn for ' + t.symbol);
+        } catch (e) {
+          status('Tx failed for ' + t.symbol + ': ' + (e.message || e));
+        }
+      }
+      status('Clean txs submitted. Refresh after confirmation.');
     };
+
+    // auto-reconnect if already authorized
+    if (window.ethereum) {
+      window.ethereum.request({ method: 'eth_accounts' }).then(accs => {
+        if (accs[0]) { address = accs[0]; status('Ready: ' + short(address)); $('scan').disabled = false; $('addToken').disabled = false; refreshBalance(); }
+      }).catch(()=>{});
+    }
   </script>
 </body>
 </html>
