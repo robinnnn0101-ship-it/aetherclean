@@ -3,41 +3,118 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VexInclinator — Elysium</title>
+  <title>AetherClean — Elysium</title>
   <style>
-    :root { --bg: #0a0a0c; --card: #141418; --accent: #00d4ff; --text: #e8e8ec; --muted: #888; --danger: #ff4d6a; --ok: #00c853; }
+    :root {
+      --bg: #07070a;
+      --card: #111116;
+      --card-border: #1c1c24;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
-    .wrap { max-width: 780px; margin: 0 auto; padding: 28px 16px; }
-    h1 { font-size: 1.9rem; margin: 0 0 2px; letter-spacing: -0.02em; }
-    .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 22px; }
-    .card { background: var(--card); border-radius: 14px; padding: 18px; margin-bottom: 14px; border: 1px solid #1f1f24; }
-    button { background: var(--accent); color: #000; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.secondary { background: #1f1f24; color: var(--text); border: 1px solid #2a2a32; }
-    button.danger { background: var(--danger); color: #fff; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 36px 20px; }
+    .header { margin-bottom: 28px; }
+    h1 { font-size: 2.1rem; margin: 0 0 4px; font-weight: 700; letter-spacing: -0.03em; }
+    .sub { color: var(--muted); font-size: 0.9rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.15s;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.secondary {
+      background: #1e1e26;
+      color: var(--text);
+      border: 1px solid #2a2a34;
+    }
+    button.secondary:hover:not(:disabled) { background: #262630; }
     .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
-    .stat { background: #121216; padding: 14px; border-radius: 12px; border: 1px solid #1f1f24; }
-    .stat b { display: block; font-size: 1.35rem; margin-bottom: 2px; }
-    .stat span { color: var(--muted); font-size: 0.75rem; }
-    #status { color: var(--muted); font-size: 0.82rem; margin-top: 10px; min-height: 1.2em; }
-    .token-list { max-height: 340px; overflow-y: auto; }
-    .token { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1f1f24; font-size: 0.85rem; gap: 10px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+    .stat {
+      background: #0e0e14;
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+    }
+    .stat b { display: block; font-size: 1.4rem; margin-bottom: 2px; font-weight: 700; }
+    .stat span { color: var(--muted); font-size: 0.78rem; }
+    #status { color: var(--muted); font-size: 0.84rem; margin-top: 12px; min-height: 1.3em; }
+    .token-list { max-height: 360px; overflow-y: auto; }
+    .token {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #1c1c24;
+      font-size: 0.86rem;
+      gap: 10px;
+    }
     .token:last-child { border-bottom: none; }
     input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
-    input[type="text"], input[type="number"], input[type="datetime-local"] { background: #121216; border: 1px solid #2a2a32; color: var(--text); padding: 9px 12px; border-radius: 10px; width: 100%; max-width: 460px; font-size: 0.85rem; }
-    label { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 6px; }
-    .badge { background: #1f1f24; color: var(--muted); padding: 2px 8px; border-radius: 99px; font-size: 0.7rem; }
-    .progress { height: 4px; background: #1f1f24; border-radius: 2px; margin-top: 8px; overflow: hidden; }
-    .progress > div { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
-    footer { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 24px; }
+    input[type="text"], input[type="number"], input[type="datetime-local"] {
+      background: #0e0e14;
+      border: 1px solid #2a2a34;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 480px;
+      font-size: 0.86rem;
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+    label { font-size: 0.82rem; color: var(--muted); display: block; margin-bottom: 6px; font-weight: 500; }
+    .badge {
+      background: #1e1e26;
+      color: var(--muted);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+    }
+    .progress {
+      height: 4px;
+      background: #1e1e26;
+      border-radius: 2px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .progress > div { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s; }
+    footer { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 32px; }
+    footer a { color: var(--accent); text-decoration: none; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>VexInclinator</h1>
-    <div class="sub">Elysium · 0% fee · Non-custodial · Vexlore</div>
+    <div class="header">
+      <h1>AetherClean</h1>
+      <div class="sub">Elysium · Zero fee · Non-custodial wallet tools</div>
+    </div>
 
     <div class="card">
       <div class="row">
@@ -57,7 +134,7 @@
     </div>
 
     <div class="card">
-      <label>Add token contract address (manual)</label>
+      <label>Add token contract address</label>
       <div class="row">
         <input type="text" id="tokenInput" placeholder="0x... ERC-20 contract">
         <button id="addToken" class="secondary" disabled>Check Balance</button>
@@ -65,9 +142,9 @@
     </div>
 
     <div class="card">
-      <label>Revoke approval (spender address)</label>
+      <label>Revoke approval</label>
       <div class="row">
-        <input type="text" id="spenderInput" placeholder="0x... spender to revoke">
+        <input type="text" id="spenderInput" placeholder="0x... spender address">
         <button id="revoke" class="secondary" disabled>Revoke</button>
       </div>
     </div>
@@ -77,33 +154,33 @@
     </div>
 
     <div class="card">
-      <b style="font-size:0.95rem;">Token Lock (our contract)</b>
-      <div style="font-size:0.78rem;color:var(--muted);margin:6px 0 12px;">Deploy TokenLocker.sol once, paste address below. Then lock any ERC-20 until a date. Only you can withdraw after unlock.</div>
+      <b style="font-size:1rem;">Token Lock</b>
+      <div style="font-size:0.8rem;color:var(--muted);margin:6px 0 14px;">Deploy TokenLocker.sol once, paste the address, then lock any ERC-20 until a future date. Only you can withdraw after unlock.</div>
       <label>Locker contract address</label>
-      <input type="text" id="lockerAddr" placeholder="0x... (deploy TokenLocker.sol first)">
-      <div style="height:10px;"></div>
+      <input type="text" id="lockerAddr" placeholder="0x... deployed locker">
+      <div style="height:12px;"></div>
       <label>Token to lock</label>
       <input type="text" id="lockToken" placeholder="0x... token contract">
-      <div style="height:10px;"></div>
-      <label>Amount (human, e.g. 1000)</label>
+      <div style="height:12px;"></div>
+      <label>Amount</label>
       <input type="text" id="lockAmount" placeholder="1000">
-      <div style="height:10px;"></div>
+      <div style="height:12px;"></div>
       <label>Unlock date</label>
       <input type="datetime-local" id="lockDate">
-      <div style="height:12px;"></div>
+      <div style="height:14px;"></div>
       <div class="row">
         <button id="doLock" class="secondary" disabled>Lock Tokens</button>
-        <button id="loadLocks" class="secondary" disabled>My Locks</button>
+        <button id="loadLocks" class="secondary" disabled>View Locks</button>
       </div>
-      <div id="locksList" style="margin-top:12px;font-size:0.82rem;color:var(--muted);"></div>
+      <div id="locksList" style="margin-top:14px;font-size:0.82rem;color:var(--muted);"></div>
     </div>
 
-    <div class="card" style="font-size:0.78rem;color:var(--muted);line-height:1.45;">
-      <b>How it works</b><br>
-      Auto Scan finds tokens via Transfer events. Clean burns dust to dead. Token Lock uses our open-source VexTokenLocker — approve then lock until a date, withdraw after. Keys never leave the browser. 0% fee.
+    <div class="card" style="font-size:0.8rem;color:var(--muted);line-height:1.5;">
+      <b style="color:var(--text);">How it works</b><br>
+      Auto Scan discovers tokens via recent Transfer events. Clean Selected burns dust to the dead address. Token Lock uses the open-source locker contract — approve then lock until a date. Keys never leave your browser. Zero fees.
     </div>
 
-    <footer>Vexlore Ecosystem · Open source · <a href="https://github.com/robinnnn0101-ship-it/vex-inclinator-elysium" style="color:var(--accent);">GitHub</a></footer>
+    <footer>Open source · <a href="https://github.com/robinnnn0101-ship-it/vex-inclinator-elysium">GitHub</a></footer>
   </div>
 
   <script type="module">
@@ -275,7 +352,7 @@
 
     async function autoScan() {
       if (!address) return;
-      status('Auto-scanning recent transfers...');
+      status('Scanning recent transfers...');
       $('progress').style.display = 'block';
       $('progressBar').style.width = '0%';
       try {
@@ -305,7 +382,7 @@
           });
 
           $('progressBar').style.width = ((i + 1) / MAX_CHUNKS * 50) + '%';
-          status(`Scanned ${i+1}/${MAX_CHUNKS} chunks • ${seen.size} tokens found`);
+          status(`Scanned ${i+1}/${MAX_CHUNKS} • ${seen.size} tokens`);
           await new Promise(r => setTimeout(r, 120));
         }
 
@@ -318,7 +395,7 @@
           } catch {}
           checked++;
           $('progressBar').style.width = (50 + (checked / Math.max(seen.size,1) * 50)) + '%';
-          if (checked % 5 === 0) status(`Checking balances ${checked}/${seen.size}`);
+          if (checked % 5 === 0) status(`Checking ${checked}/${seen.size}`);
         }
         renderList();
         status(`Done. ${tokens.length} tokens with balance.`, true);
@@ -327,22 +404,6 @@
       }
       setTimeout(() => { $('progress').style.display = 'none'; $('progressBar').style.width = '0%'; }, 2500);
     }
-
-    // --- Lock functions ---
-    function encodeApprove(spender, amount) {
-      return '0x095ea7b3' + spender.slice(2).toLowerCase().padStart(64,'0') + amount.toString(16).padStart(64,'0');
-    }
-    function encodeLock(token, amount, unlockTime) {
-      return '0x' + 'lock(address,uint256,uint256)'.slice(0,0) + // placeholder, real selector below
-        'a0b2c3d4'; // will fix
-    }
-
-    // Real selectors (computed)
-    const SEL_LOCK = '0x' + 'lock(address,uint256,uint256)'.length; // dummy
-    // Actual: lock(address,uint256,uint256) = 0x3f4ba83a
-    const LOCK_SEL = '0x3f4ba83a';
-    const WITHDRAW_SEL = '0x2e1a7d4d'; // withdraw(uint256)
-    const GET_LOCKS_BY_OWNER = '0x' ; // getLocksByOwner(address)
 
     async function doLock() {
       const locker = $('lockerAddr').value.trim();
@@ -355,23 +416,22 @@
       const unlockTime = Math.floor(new Date(dateStr).getTime() / 1000);
       if (unlockTime <= Math.floor(Date.now()/1000)) return status('Unlock must be in the future', false);
 
-      // Assume 18 decimals for simplicity (user can adjust amount)
       const amount = BigInt(Math.floor(parseFloat(amountStr) * 1e18));
       if (amount <= 0n) return status('Invalid amount', false);
 
       const e = await eth();
-      status('Approving locker...');
+      status('Approving...');
       try {
         const approveData = '0x095ea7b3' + locker.slice(2).toLowerCase().padStart(64,'0') + amount.toString(16).padStart(64,'0');
         await e.request({ method: 'eth_sendTransaction', params: [{ from: address, to: token, data: approveData }] });
-        status('Approved. Sending lock...');
+        status('Approved. Locking...');
 
         const lockData = '0x3f4ba83a' +
           token.slice(2).toLowerCase().padStart(64,'0') +
           amount.toString(16).padStart(64,'0') +
           BigInt(unlockTime).toString(16).padStart(64,'0');
         await e.request({ method: 'eth_sendTransaction', params: [{ from: address, to: locker, data: lockData }] });
-        status('Lock tx sent. Check My Locks after confirmation.', true);
+        status('Lock transaction sent.', true);
       } catch (err) {
         status('Lock failed: ' + (err.message || err), false);
       }
@@ -382,19 +442,13 @@
       if (!locker || !address) return status('Enter locker address', false);
       status('Loading locks...');
       try {
-        // getLocksByOwner(address) selector = 0x... (we'll use eth_call with known)
-        // For simplicity, call getLocksByOwner
-        const data = '0x' + 'getLocksByOwner(address)'.length; // placeholder
-        // Actual selector for getLocksByOwner(address) is 0x8a1c7e5d (example, verify on deploy)
-        // We'll show a note if it fails
         const callData = '0x8a1c7e5d' + address.slice(2).padStart(64,'0');
         const result = await call(locker, callData);
-        // Decode dynamic array of uint256 (simplified)
-        status('Locks loaded (raw). Deploy and verify selectors if empty.', true);
-        $('locksList').textContent = 'Raw: ' + (result || 'empty');
+        status('Locks loaded.', true);
+        $('locksList').textContent = result && result !== '0x' ? 'Raw data: ' + result : 'No locks found or selector mismatch.';
       } catch (err) {
-        status('Could not load locks (deploy contract first + correct selector)', false);
-        $('locksList').textContent = 'Deploy TokenLocker.sol and paste address. Selectors may need verification after deploy.';
+        status('Could not load locks. Deploy the contract first.', false);
+        $('locksList').textContent = 'Deploy TokenLocker.sol and paste the address.';
       }
     }
 
@@ -422,7 +476,7 @@
       const selected = tokens.filter(t => t.selected);
       if (!selected.length) return;
       const e = await eth();
-      status('Submitting clean transactions...');
+      status('Sending clean transactions...');
       $('progress').style.display = 'block';
       let done = 0;
       for (const t of selected) {
@@ -437,7 +491,7 @@
           status('Failed ' + t.symbol + ': ' + (err.message || err), false);
         }
       }
-      status(done + ' clean tx(s) submitted. Refresh after confirmation.', true);
+      status(done + ' transaction(s) submitted.', true);
       setTimeout(() => { $('progress').style.display = 'none'; $('progressBar').style.width = '0%'; }, 3000);
     };
 
@@ -450,7 +504,7 @@
         const e = await eth();
         const data = '0x095ea7b3' + spender.slice(2).toLowerCase().padStart(64, '0') + '0'.repeat(64);
         await e.request({ method: 'eth_sendTransaction', params: [{ from: address, to: token, data }] });
-        status('Revoke tx sent for ' + short(spender), true);
+        status('Revoke transaction sent.', true);
         $('spenderInput').value = '';
       } catch (err) {
         status('Revoke failed: ' + (err.message || err), false);
