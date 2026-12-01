@@ -43,7 +43,7 @@
       <div class="row">
         <button id="connect">Connect Wallet</button>
         <button id="disconnect" class="secondary" style="display:none;">Disconnect</button>
-        <button id="scan" class="secondary" disabled>Scan</button>
+        <button id="scan" class="secondary" disabled>Auto Scan</button>
         <button id="clean" class="secondary" disabled>Clean Selected (0%)</button>
       </div>
       <div id="status">Connect wallet to start.</div>
@@ -57,7 +57,7 @@
     </div>
 
     <div class="card">
-      <label>Add token contract address</label>
+      <label>Add token contract address (manual)</label>
       <div class="row">
         <input type="text" id="tokenInput" placeholder="0x... ERC-20 contract">
         <button id="addToken" class="secondary" disabled>Check Balance</button>
@@ -73,12 +73,12 @@
     </div>
 
     <div class="card token-list" id="list">
-      <div style="color:var(--muted);font-size:0.85rem;padding:8px 0;">No tokens yet. Connect wallet and add contract addresses.</div>
+      <div style="color:var(--muted);font-size:0.85rem;padding:8px 0;">No tokens yet. Connect wallet and click Auto Scan.</div>
     </div>
 
     <div class="card" style="font-size:0.78rem;color:var(--muted);line-height:1.45;">
       <b>How it works</b><br>
-      Elysium (chain 99901) has no Solana-style rent accounts. This tool lets you check any ERC-20 balance, batch-transfer dust to the burn address, and revoke approvals. Keys never leave the browser. Zero fee. Works with MetaMask, Rabby, OKX Wallet, Phantom (EVM), and any injected provider.
+      Auto Scan finds tokens by scanning recent Transfer events for your wallet (last ~20k blocks via public RPC), then checks balances. Manual add still works. Batch-burn dust to 0x...dead or revoke approvals. Keys never leave the browser. 0% fee. Any EVM wallet.
     </div>
 
     <footer>Vexlore Ecosystem · Open source · <a href="https://github.com/robinnnn0101-ship-it/vex-inclinator-elysium" style="color:var(--accent);">GitHub</a></footer>
@@ -88,6 +88,9 @@
     const CHAIN_ID = '0x1863d';
     const RPC = 'https://rpc.elysium.kinetiq.xyz';
     const BURN = '0x000000000000000000000000000000000000dead';
+    const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+    const CHUNK = 1500n;
+    const MAX_CHUNKS = 15; // ~22k blocks back
 
     let address = null;
     let tokens = [];
@@ -103,6 +106,17 @@
     async function eth() {
       if (!window.ethereum) throw new Error('No wallet found. Install MetaMask or Rabby.');
       return window.ethereum;
+    }
+
+    async function rpc(method, params) {
+      const res = await fetch(RPC, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
+      });
+      const j = await res.json();
+      if (j.error) throw new Error(j.error.message || 'RPC error');
+      return j.result;
     }
 
     async function switchChain() {
@@ -136,7 +150,7 @@
       const e = await eth();
       await switchChain();
       const accs = await e.request({ method: 'eth_requestAccounts' });
-      address = accs[0];
+      address = accs[0].toLowerCase();
       status('Connected: ' + short(address), true);
       $('connect').style.display = 'none';
       $('disconnect').style.display = 'inline-block';
@@ -170,9 +184,6 @@
     }
     function encodeSymbol() { return '0x95d89b41'; }
     function encodeDecimals() { return '0x313ce567'; }
-    function encodeAllowance(owner, spender) {
-      return '0xdd62ed3e' + owner.slice(2).toLowerCase().padStart(64,'0') + spender.slice(2).toLowerCase().padStart(64,'0');
-    }
 
     function decodeString(hex) {
       if (!hex || hex === '0x') return '';
@@ -214,7 +225,7 @@
       const dust = tokens.filter(t => t.human > 0 && t.human < 1);
       $('dustCount').textContent = dust.length;
       if (!tokens.length) {
-        $('list').innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:8px 0;">No tokens yet. Add a contract address above.</div>';
+        $('list').innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:8px 0;">No tokens found. Try Auto Scan or add manually.</div>';
         $('clean').disabled = true;
         return;
       }
@@ -235,8 +246,66 @@
       $('clean').disabled = !tokens.some(t => t.selected);
     }
 
+    async function autoScan() {
+      if (!address) return;
+      status('Auto-scanning recent transfers...');
+      $('progress').style.display = 'block';
+      $('progressBar').style.width = '0%';
+      try {
+        const latestHex = await rpc('eth_blockNumber', []);
+        const latest = BigInt(latestHex);
+        const padded = '0x' + address.slice(2).padStart(64, '0');
+        const seen = new Set();
+
+        for (let i = 0; i < MAX_CHUNKS; i++) {
+          const to = latest - BigInt(i) * CHUNK;
+          const from = to - CHUNK > 0n ? to - CHUNK : 0n;
+          if (from >= to) break;
+
+          // incoming
+          const inLogs = await rpc('eth_getLogs', [{
+            fromBlock: '0x' + from.toString(16),
+            toBlock: '0x' + to.toString(16),
+            topics: [TRANSFER_TOPIC, null, padded]
+          }]).catch(() => []);
+          // outgoing
+          const outLogs = await rpc('eth_getLogs', [{
+            fromBlock: '0x' + from.toString(16),
+            toBlock: '0x' + to.toString(16),
+            topics: [TRANSFER_TOPIC, padded, null]
+          }]).catch(() => []);
+
+          [...(inLogs || []), ...(outLogs || [])].forEach(log => {
+            if (log.address) seen.add(log.address.toLowerCase());
+          });
+
+          $('progressBar').style.width = ((i + 1) / MAX_CHUNKS * 50) + '%';
+          status(`Scanned ${i+1}/${MAX_CHUNKS} chunks • ${seen.size} tokens found`);
+          await new Promise(r => setTimeout(r, 120));
+        }
+
+        status(`Found ${seen.size} tokens. Checking balances...`);
+        let checked = 0;
+        for (const ca of seen) {
+          try {
+            const t = await checkToken(ca);
+            if (t && !tokens.find(x => x.address === t.address)) tokens.push(t);
+          } catch {}
+          checked++;
+          $('progressBar').style.width = (50 + (checked / seen.size * 50)) + '%';
+          if (checked % 5 === 0) status(`Checking balances ${checked}/${seen.size}`);
+        }
+        renderList();
+        status(`Done. ${tokens.length} tokens with balance.`, true);
+      } catch (e) {
+        status('Scan error: ' + (e.message || e), false);
+      }
+      setTimeout(() => { $('progress').style.display = 'none'; $('progressBar').style.width = '0%'; }, 2500);
+    }
+
     $('connect').onclick = () => connect().catch(e => status('Connect failed: ' + (e.message || e), false));
     $('disconnect').onclick = disconnect;
+    $('scan').onclick = autoScan;
 
     $('addToken').onclick = async () => {
       const ca = $('tokenInput').value;
@@ -250,11 +319,6 @@
         renderList();
         status('Added ' + t.symbol, true);
       } catch (e) { status('Error: ' + e.message, false); }
-    };
-
-    $('scan').onclick = () => {
-      status('Paste token contract addresses above to check balances. Auto-discovery requires an indexer.', false);
-      renderList();
     };
 
     $('clean').onclick = async () => {
@@ -299,7 +363,7 @@
     if (window.ethereum) {
       window.ethereum.request({ method: 'eth_accounts' }).then(accs => {
         if (accs[0]) {
-          address = accs[0];
+          address = accs[0].toLowerCase();
           status('Ready: ' + short(address));
           $('connect').style.display = 'none';
           $('disconnect').style.display = 'inline-block';
@@ -310,7 +374,7 @@
         }
       }).catch(() => {});
       window.ethereum.on?.('accountsChanged', accs => {
-        if (accs[0]) { address = accs[0]; status('Switched: ' + short(address)); refreshBalance(); }
+        if (accs[0]) { address = accs[0].toLowerCase(); status('Switched: ' + short(address)); refreshBalance(); }
         else disconnect();
       });
     }
